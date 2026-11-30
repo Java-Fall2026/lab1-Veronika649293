@@ -1,0 +1,6 @@
+employeeBadge,fullName,hireDate
+KPR-101,Olena Kovalenko,2022-05-14
+KPR-102,Taras Shevchuk,2023-09-01
+KPR-BAD,Bad Date Keeper,2024-15-99
+,Empty Badge Keeper,2021-03-10
+KPR-FUTURE,Future Hire Keeper,2099-01-01

@@ -1,0 +1,7 @@
+speciesCode,commonName,diet
+FEL-01,Domestic Cat,CARNIVORE
+CAN-01,Domestic Dog,OMNIVORE
+LEP-01,European Rabbit,HERBIVORE
+BAD-COLS,Incomplete Row
+FEL-02,Invalid Diet Cat,FAST_FOOD
+,Empty Code Animal,OMNIVORE
