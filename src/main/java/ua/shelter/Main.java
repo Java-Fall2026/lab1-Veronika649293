@@ -1,51 +1,74 @@
 package ua.shelter;
 
-import ua.shelter.model.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import ua.shelter.io.ShelterDataLoader;
+import ua.shelter.model.Animal;
+import ua.shelter.model.CareSchedule;
+import ua.shelter.model.HealthStatus;
+import ua.shelter.model.Keeper;
+import ua.shelter.model.Species;
 import ua.shelter.util.ShelterUtils;
 
+import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.List;
 
+/**
+ * Demonstration entry point for Laboratory Work #3:
+ * file loading, custom and standard exception handling, and SLF4J logging.
+ */
 public class Main {
+
+    private static final Logger log = LoggerFactory.getLogger(Main.class);
+
     public static void main(String[] args) {
-        System.out.println("=== 1. Створення record-об'єктів та звернення до компонентів ===");
-        Species lion = Species.of("  spec-lion ", "African Lion", Diet.CARNIVORE);
-        Keeper keeper = Keeper.of("kpr-001", "John Doe", LocalDate.of(2018, 5, 10));
-        System.out.println("Код виду (компонент record): " + lion.speciesCode());
-        System.out.println("Назва виду (компонент record): " + lion.commonName());
-        System.out.println("Бейдж доглядача: " + keeper.employeeBadge());
+        log.info("Starting Animal Shelter application (Lab 3)");
+        ShelterDataLoader loader = new ShelterDataLoader();
 
-        System.out.println("\n=== 2. Робота з enum: values(), власне поле та valueOf у try/catch ===");
-        for (Diet d : Diet.values()) {
-            System.out.println("Тип раціону: " + d + " -> базова норма корму: " + d.getBaseFoodKgPerDay() + " кг/день");
+        System.out.println("=== 1. Читання CSV-файлів з коректними та пошкодженими рядками ===");
+        List<Species> speciesList = loader.loadSpecies(Path.of("data/species.csv"));
+        List<Keeper> keepersList = loader.loadKeepers(Path.of("data/keepers.csv"));
+
+        System.out.println("Успішно завантажено видів тварин: " + speciesList.size());
+        speciesList.forEach(s -> System.out.println("  - " + s));
+
+        System.out.println("Успішно завантажено наглядачів: " + keepersList.size());
+        keepersList.forEach(k -> System.out.println("  - " + k));
+
+        System.out.println("\n=== 2. Спроба прочитати відсутній файл ===");
+        List<Species> missingResult = loader.loadSpecies(Path.of("data/non_existent_file.csv"));
+        System.out.println("Програма продовжила роботу після відсутнього файлу. Отримано записів: " + missingResult.size());
+
+        System.out.println("\n=== 3. Створення об'єктів та обробка помилки в сеттері ===");
+        if (!speciesList.isEmpty() && !keepersList.isEmpty()) {
+            Animal animal = new Animal(
+                    "CHIP-9001",
+                    "Barsik",
+                    speciesList.get(0),
+                    LocalDate.now().minusYears(2),
+                    HealthStatus.HEALTHY
+            );
+
+            CareSchedule schedule = new CareSchedule(
+                    animal,
+                    keepersList.get(0),
+                    LocalDate.now().minusDays(10),
+                    null,
+                    3
+            );
+
+            System.out.println("Створено тварину: " + animal);
+            System.out.println("Тривалість догляду (днів): " + ShelterUtils.careDays(schedule));
+
+            try {
+                System.out.println("Спроба передати null у сеттер здоров'я тварини...");
+                animal.setHealth(null);
+            } catch (IllegalArgumentException e) {
+                System.out.println("Перехоплено помилку домену: " + e.getMessage());
+            }
         }
-        try {
-            Diet invalidDiet = Diet.valueOf("VEGAN_ONLY");
-            System.out.println(invalidDiet);
-        } catch (IllegalArgumentException e) {
-            System.out.println("Перехоплено помилку Diet.valueOf: " + e.getMessage());
-        }
 
-        System.out.println("\n=== 3. Два switch-вирази в роботі ===");
-        System.out.println("Рекомендація щодо раціону (" + lion.diet() + "): " + ShelterUtils.describeDietSchedule(lion.diet()));
-        Animal simba = new Animal("CHIP-999123", "Simba", lion, LocalDate.of(2021, 3, 15), HealthStatus.QUARANTINE);
-        System.out.println("Доступна дія для статусу (" + simba.getHealth() + "): " + ShelterUtils.getAvailableAction(simba.getHealth()));
-
-        System.out.println("\n=== 4. Невалідний record -> IllegalArgumentException із компактного конструктора ===");
-        try {
-            Keeper invalidKeeper = Keeper.of("   ", "Jane Doe", LocalDate.of(2020, 1, 1));
-            System.out.println(invalidKeeper);
-        } catch (IllegalArgumentException e) {
-            System.out.println("Компактний конструктор відхилив створення record: " + e.getMessage());
-        }
-
-        System.out.println("\n=== 5. Два однакові record-об'єкти: згенеровані equals та hashCode ===");
-        Species lionCopy = new Species("SPEC-LION", "African Lion", Diet.CARNIVORE);
-        System.out.println("lion == lionCopy: " + (lion == lionCopy));
-        System.out.println("lion.equals(lionCopy): " + lion.equals(lionCopy));
-        System.out.println("lion.hashCode() == lionCopy.hashCode(): " + (lion.hashCode() == lionCopy.hashCode()));
-
-        System.out.println("\n=== 6. Вивід record через згенерований toString() ===");
-        System.out.println(lion);
-        System.out.println(keeper);
+        log.info("Animal Shelter application finished successfully");
     }
 }
