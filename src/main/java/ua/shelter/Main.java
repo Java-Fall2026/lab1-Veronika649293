@@ -65,6 +65,7 @@ public class Main {
                 System.out.println("Спроба передати null у сеттер здоров'я тварини...");
                 animal.setHealth(null);
             } catch (IllegalArgumentException e) {
+                log.error("Domain validation failed while updating animal health", e);
                 System.out.println("Перехоплено помилку домену: " + e.getMessage());
             }
         }
