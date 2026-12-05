@@ -36,11 +36,15 @@ public class Main {
         System.out.println("Успішно завантажено наглядачів: " + keepersList.size());
         keepersList.forEach(k -> System.out.println("  - " + k));
 
-        System.out.println("\n=== 2. Спроба прочитати відсутній файл ===");
+        System.out.println("\n=== 2. Спроба прочитати відсутній файл (WARN) ===");
         List<Species> missingResult = loader.loadSpecies(Path.of("data/non_existent_file.csv"));
         System.out.println("Програма продовжила роботу після відсутнього файлу. Отримано записів: " + missingResult.size());
 
-        System.out.println("\n=== 3. Створення об'єктів та обробка помилки в сеттері ===");
+        System.out.println("\n=== 3. Спроба прочитати директорію замість файлу (ERROR зі стектрейсом) ===");
+        List<Species> unreadableResult = loader.loadSpecies(Path.of("data"));
+        System.out.println("Програма продовжила роботу після помилки читання. Отримано записів: " + unreadableResult.size());
+
+        System.out.println("\n=== 4. Створення об'єктів та обробка помилки в сеттері (WARN) ===");
         if (!speciesList.isEmpty() && !keepersList.isEmpty()) {
             Animal animal = new Animal(
                     "CHIP-9001",
@@ -65,6 +69,7 @@ public class Main {
                 System.out.println("Спроба передати null у сеттер здоров'я тварини...");
                 animal.setHealth(null);
             } catch (IllegalArgumentException e) {
+                log.warn("Domain validation rejected invalid health value: {}", e.getMessage());
                 System.out.println("Перехоплено помилку домену: " + e.getMessage());
             }
         }

@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -26,14 +27,13 @@ public class ShelterDataLoader {
     private static final Logger log = LoggerFactory.getLogger(ShelterDataLoader.class);
 
     public List<Species> loadSpecies(Path filePath) {
-        if (filePath == null || !Files.exists(filePath)) {
-            log.error("Species file not found: {}", filePath);
-            return List.of();
-        }
         try (BufferedReader reader = Files.newBufferedReader(filePath, StandardCharsets.UTF_8)) {
             return loadSpecies(reader);
+        } catch (NoSuchFileException e) {
+            log.warn("Species file not found: {}", filePath);
+            return List.of();
         } catch (IOException e) {
-            log.error("Failed to read species file '{}': {}", filePath, e.getMessage());
+            log.error("Failed to read species file {}", filePath, e);
             return List.of();
         }
     }
@@ -60,7 +60,6 @@ public class ShelterDataLoader {
                 try {
                     Species species = parseSpeciesLine(line, lineNumber);
                     result.add(species);
-                    log.info("Loaded species at line {}: {}", lineNumber, species.speciesCode());
                 } catch (InvalidDataException e) {
                     skippedCount++;
                     log.warn("Skipping invalid species row: {}", e.getMessage());
@@ -93,14 +92,13 @@ public class ShelterDataLoader {
     }
 
     public List<Keeper> loadKeepers(Path filePath) {
-        if (filePath == null || !Files.exists(filePath)) {
-            log.error("Keepers file not found: {}", filePath);
-            return List.of();
-        }
         try (BufferedReader reader = Files.newBufferedReader(filePath, StandardCharsets.UTF_8)) {
             return loadKeepers(reader);
+        } catch (NoSuchFileException e) {
+            log.warn("Keepers file not found: {}", filePath);
+            return List.of();
         } catch (IOException e) {
-            log.error("Failed to read keepers file '{}': {}", filePath, e.getMessage());
+            log.error("Failed to read keepers file {}", filePath, e);
             return List.of();
         }
     }
@@ -127,7 +125,6 @@ public class ShelterDataLoader {
                 try {
                     Keeper keeper = parseKeeperLine(line, lineNumber);
                     result.add(keeper);
-                    log.info("Loaded keeper at line {}: {}", lineNumber, keeper.employeeBadge());
                 } catch (InvalidDataException e) {
                     skippedCount++;
                     log.warn("Skipping invalid keeper row: {}", e.getMessage());
