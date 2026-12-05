@@ -1,11 +1,8 @@
-# Звіт про використання інструментів AI
+## Лабораторна робота №4 (Generics, колекції та власний репозиторій)
 
-## 1. Запит до AI
-"як організувати checked-виключення InvalidDataException з двома конструкторами, зчитування CSV через BufferedReader з пропуском битих рядків, multi-catch та логування через SLF4J і Logback у Java 21"
+### Як використовувався ШІ
+Під час виконання роботи LLM застосовувалася для проєктування узагальненого репозиторію `GenericRepository<T>`, функціонального інтерфейсу `IdentityExtractor<T>`, юніт-тестів JUnit 5 та бенчмарку `SearchBenchmark`. Ключовий промпт: *"Implement a generic repository GenericRepository<T> backed by a Map<String, T> with a functional interface IdentityExtractor<T>, custom unchecked DuplicateIdentityException, SLF4J logging, JUnit 5 tests, and a SearchBenchmark comparing Map lookup against linear List search on 100,000 items"*.
 
-## 2. Що AI запропонував неправильно або не за вимогами завдання:
-- AI спочатку зробив `InvalidDataException` підкласом `RuntimeException` (unchecked) і запропонував читати CSV одразу через `Files.readAllLines(Path)` без окремого методу для `Reader`, що ускладнювало написання незалежних від файлів юніт-тестів.
-- У конфігурації `build.gradle` AI не додав залежність `junit-platform-launcher` та не налаштував розділення рівнів логування (`WARN` для пропущених рядків CSV та `ERROR` для відсутнього файлу).
-
-## 3. Що було перевірено та виправлено самостійно:
-- Переробила `InvalidDataException` на checked-виключення (успадковане від `Exception`), додала перевантажений метод `loadSpecies(Reader)` / `loadKeepers(Reader)` для тестування через `StringReader` та налаштувала окремі рівні логування `INFO`, `WARN` і `ERROR` у `ShelterDataLoader` та моделях.
+### Помилки та недоліки початкової генерації ШІ, які довелося виправляти
+1. **Неправильна назва методу для класу `Animal`:** у першій версії коду для `Main` та тестів LLM згенерувала посилання на метод `Animal::microchipId` за аналогією з `record`-класами, хоча `Animal` є звичайним класом із геттером `getChipNumber()`, через що проєкт не компілювався. Помилку виявлено під час перевірки IDE та виправлено на `Animal::getChipNumber`.
+2. **Неіснуюча константа в enum `HealthStatus`:** у тесті на роботу зі змінюваними полями сутності ШІ використав константу `HealthStatus.RECOVERING`, якої немає в доменній моделі з ЛР1–ЛР2. Замінено власноруч на наявну константу `HealthStatus.QUARANTINE`, а також скориговано виведення результатів `SearchBenchmark`, щоб великий потік логів не витісняв підсумкову таблицю вимірювань у терміналі.
