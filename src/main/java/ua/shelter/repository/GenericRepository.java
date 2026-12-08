@@ -20,34 +20,41 @@ public class GenericRepository<T> {
 
     private static final Logger log = LoggerFactory.getLogger(GenericRepository.class);
 
-    private final Class<T> type;
+    private final String name;
     private final IdentityExtractor<T> extractor;
     private final Map<String, T> storage = new LinkedHashMap<>();
 
-    public GenericRepository(Class<T> type, IdentityExtractor<T> extractor) {
-        this.type = Objects.requireNonNull(type, "Entity type must not be null");
+    public GenericRepository(String name, IdentityExtractor<T> extractor) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Repository name must not be null or blank");
+        }
+        this.name = name;
         this.extractor = Objects.requireNonNull(extractor, "IdentityExtractor must not be null");
+    }
+
+    public String getName() {
+        return name;
     }
 
     public void add(T item) {
         String id = validateAndExtractId(item);
         if (storage.containsKey(id)) {
-            DuplicateIdentityException ex = new DuplicateIdentityException(type, id);
+            DuplicateIdentityException ex = new DuplicateIdentityException(name, id);
             log.warn("Rejected duplicate entity: {}", ex.getMessage());
             throw ex;
         }
         storage.put(id, item);
-        log.info("Added {} with identity '{}'", type.getSimpleName(), id);
+        log.info("[{}] Added entity with identity '{}'", name, id);
     }
 
     public boolean addIfAbsent(T item) {
         String id = validateAndExtractId(item);
         if (storage.containsKey(id)) {
-            log.warn("Skipped duplicate {} with identity '{}'", type.getSimpleName(), id);
+            log.warn("[{}] Skipped duplicate entity with identity '{}'", name, id);
             return false;
         }
         storage.put(id, item);
-        log.info("Added {} with identity '{}'", type.getSimpleName(), id);
+        log.info("[{}] Added entity with identity '{}'", name, id);
         return true;
     }
 
@@ -62,29 +69,29 @@ public class GenericRepository<T> {
 
     public boolean removeByIdentity(String identity) {
         if (identity == null || identity.isBlank()) {
-            log.warn("Attempted to remove {} with blank or null identity", type.getSimpleName());
+            log.warn("[{}] Attempted to remove entity with blank or null identity", name);
             return false;
         }
         T removed = storage.remove(identity);
         if (removed != null) {
-            log.info("Removed {} with identity '{}'", type.getSimpleName(), identity);
+            log.info("[{}] Removed entity with identity '{}'", name, identity);
             return true;
         }
-        log.warn("{} with identity '{}' was not found for removal", type.getSimpleName(), identity);
+        log.warn("[{}] Entity with identity '{}' was not found for removal", name, identity);
         return false;
     }
 
     public Optional<T> findByIdentity(String identity) {
         if (identity == null || identity.isBlank()) {
-            log.warn("Search requested for {} with blank or null identity", type.getSimpleName());
+            log.warn("[{}] Search requested with blank or null identity", name);
             return Optional.empty();
         }
         T found = storage.get(identity);
         if (found != null) {
-            log.info("Found {} with identity '{}'", type.getSimpleName(), identity);
+            log.info("[{}] Found entity with identity '{}'", name, identity);
             return Optional.of(found);
         }
-        log.warn("{} with identity '{}' not found", type.getSimpleName(), identity);
+        log.warn("[{}] Entity with identity '{}' not found", name, identity);
         return Optional.empty();
     }
 
@@ -102,7 +109,7 @@ public class GenericRepository<T> {
         }
         String id = extractor.identityOf(item);
         if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("Extracted identity for " + type.getSimpleName() + " must not be null or blank");
+            throw new IllegalArgumentException("Extracted identity in repository '" + name + "' must not be null or blank");
         }
         return id;
     }

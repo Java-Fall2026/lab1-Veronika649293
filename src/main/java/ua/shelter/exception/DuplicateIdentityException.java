@@ -6,7 +6,7 @@ package ua.shelter.exception;
  */
 public class DuplicateIdentityException extends IllegalStateException {
 
-    public DuplicateIdentityException(Class<?> type, String identity) {
-        super("Duplicate identity '" + identity + "' for type " + type.getSimpleName());
+    public DuplicateIdentityException(String repositoryName, String identity) {
+        super("Duplicate identity '" + identity + "' in repository '" + repositoryName + "'");
     }
 }

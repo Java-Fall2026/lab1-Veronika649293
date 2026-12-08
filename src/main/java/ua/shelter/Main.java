@@ -26,16 +26,15 @@ public class Main {
     public static void main(String[] args) {
         log.info("Starting Animal Shelter application (Lab 4)");
 
-        GenericRepository<Species> speciesRepo = new GenericRepository<>(Species.class, Species::speciesCode);
-        GenericRepository<Keeper> keeperRepo = new GenericRepository<>(Keeper.class, Keeper::employeeBadge);
-    GenericRepository<Animal> animalRepo = new GenericRepository<>(Animal.class, Animal::getChipNumber);
+        GenericRepository<Species> speciesRepo = new GenericRepository<>("Species", Species::speciesCode);
+        GenericRepository<Keeper> keeperRepo = new GenericRepository<>("Keepers", Keeper::employeeBadge);
+        GenericRepository<Animal> animalRepo = new GenericRepository<>("Animals", Animal::getChipNumber);
+
+        System.out.println("=== 1. Наповнення репозиторію видів із CSV-файла (з дублікатом у файлі) ===");
         ShelterDataLoader loader = new ShelterDataLoader();
         List<Species> loadedSpecies = loader.loadSpecies(Path.of("data/species.csv"));
         for (Species species : loadedSpecies) {
-            boolean added = speciesRepo.addIfAbsent(species);
-            if (!added) {
-                System.out.println("Дублікат із CSV пропущено через addIfAbsent: " + species.speciesCode());
-            }
+            speciesRepo.addIfAbsent(species);
         }
         System.out.println("Унікальних видів у репозиторії: " + speciesRepo.size());
 
@@ -60,10 +59,9 @@ public class Main {
         Animal duplicateAnimal = new Animal("CHIP-1001", "Another Name", baseSpecies, LocalDate.now().minusYears(1), HealthStatus.HEALTHY);
 
         boolean addedIfAbsent = animalRepo.addIfAbsent(duplicateAnimal);
-        System.out.println("Результат addIfAbsent для дубліката CHIP-1001: " + addedIfAbsent + " (розмір: " + animalRepo.size() + ")");
+        System.out.println("Результат addIfAbsent: " + addedIfAbsent + ", розмір репозиторію: " + animalRepo.size());
 
         try {
-            System.out.println("Виклик add() для дубліката CHIP-1001...");
             animalRepo.add(duplicateAnimal);
         } catch (DuplicateIdentityException e) {
             System.out.println("Перехоплено виключення: " + e.getMessage());

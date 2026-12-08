@@ -22,7 +22,7 @@ class GenericRepositoryTest {
     @Test
     @DisplayName("add and findByIdentity should store and retrieve the entity")
     void shouldAddAndFindByIdentity() {
-        GenericRepository<Species> repo = new GenericRepository<>(Species.class, Species::speciesCode);
+        GenericRepository<Species> repo = new GenericRepository<>("Species", Species::speciesCode);
         Species wolf = new Species("SPC-01", "Wolf", Diet.CARNIVORE);
 
         repo.add(wolf);
@@ -36,7 +36,7 @@ class GenericRepositoryTest {
     @Test
     @DisplayName("findByIdentity should return empty Optional when identity does not exist")
     void shouldReturnEmptyOptionalWhenNotFound() {
-        GenericRepository<Species> repo = new GenericRepository<>(Species.class, Species::speciesCode);
+        GenericRepository<Species> repo = new GenericRepository<>("Species", Species::speciesCode);
 
         Optional<Species> found = repo.findByIdentity("NON-EXISTENT");
 
@@ -44,9 +44,9 @@ class GenericRepositoryTest {
     }
 
     @Test
-    @DisplayName("add should throw DuplicateIdentityException with type and identity when duplicate is added")
+    @DisplayName("add should throw DuplicateIdentityException with repository name and identity when duplicate is added")
     void shouldThrowDuplicateIdentityExceptionOnDuplicateAdd() {
-        GenericRepository<Species> repo = new GenericRepository<>(Species.class, Species::speciesCode);
+        GenericRepository<Species> repo = new GenericRepository<>("Species", Species::speciesCode);
         repo.add(new Species("SPC-01", "Wolf", Diet.CARNIVORE));
 
         DuplicateIdentityException ex = assertThrows(
@@ -61,7 +61,7 @@ class GenericRepositoryTest {
     @Test
     @DisplayName("addIfAbsent should return false and keep size unchanged for duplicate identity")
     void shouldReturnFalseOnAddIfAbsentForDuplicate() {
-        GenericRepository<Species> repo = new GenericRepository<>(Species.class, Species::speciesCode);
+        GenericRepository<Species> repo = new GenericRepository<>("Species", Species::speciesCode);
         repo.add(new Species("SPC-01", "Wolf", Diet.CARNIVORE));
 
         boolean result = repo.addIfAbsent(new Species("SPC-01", "Duplicate Wolf", Diet.CARNIVORE));
@@ -73,7 +73,7 @@ class GenericRepositoryTest {
     @Test
     @DisplayName("removeByIdentity should return true for existing item and false for missing item")
     void shouldRemoveExistingAndReturnFalseForMissing() {
-        GenericRepository<Keeper> repo = new GenericRepository<>(Keeper.class, Keeper::employeeBadge);
+        GenericRepository<Keeper> repo = new GenericRepository<>("Keepers", Keeper::employeeBadge);
         repo.add(new Keeper("EMP-10", "Ivan Petrenko", LocalDate.of(2021, 3, 15)));
 
         assertTrue(repo.removeByIdentity("EMP-10"));
@@ -84,7 +84,7 @@ class GenericRepositoryTest {
     @Test
     @DisplayName("Modifying list returned by findAll should throw UnsupportedOperationException and not affect repository")
     void shouldProtectInternalStateFromFindAllModification() {
-        GenericRepository<Species> repo = new GenericRepository<>(Species.class, Species::speciesCode);
+        GenericRepository<Species> repo = new GenericRepository<>("Species", Species::speciesCode);
         Species fox = new Species("SPC-02", "Fox", Diet.OMNIVORE);
         repo.add(fox);
 
@@ -98,8 +98,9 @@ class GenericRepositoryTest {
     @Test
     @DisplayName("Same GenericRepository class should work independently with records and mutable classes")
     void shouldWorkWithMultipleDifferentDomainTypes() {
-        GenericRepository<Species> speciesRepo = new GenericRepository<>(Species.class, Species::speciesCode);
-        GenericRepository<Animal> animalRepo = new GenericRepository<>(Animal.class, Animal::getChipNumber);    
+        GenericRepository<Species> speciesRepo = new GenericRepository<>("Species", Species::speciesCode);
+        GenericRepository<Animal> animalRepo = new GenericRepository<>("Animals", Animal::getChipNumber);
+
         Species cat = new Species("SPC-03", "Domestic Cat", Diet.CARNIVORE);
         Animal animal = new Animal("CHIP-777", "Murka", cat, LocalDate.now().minusYears(1), HealthStatus.HEALTHY);
 
@@ -114,11 +115,18 @@ class GenericRepositoryTest {
     }
 
     @Test
-    @DisplayName("add should throw IllegalArgumentException for null item or blank identity")
+    @DisplayName("add and addIfAbsent should throw IllegalArgumentException for null item or blank/null extracted identity")
     void shouldRejectNullItemOrBlankIdentity() {
-        GenericRepository<Species> repo = new GenericRepository<>(Species.class, Species::speciesCode);
+        GenericRepository<Species> repo = new GenericRepository<>("Species", Species::speciesCode);
+        GenericRepository<Species> blankIdRepo = new GenericRepository<>("BlankIdRepo", s -> "   ");
+        GenericRepository<Species> nullIdRepo = new GenericRepository<>("NullIdRepo", s -> null);
+
+        Species validSpecies = new Species("SPC-04", "Lynx", Diet.CARNIVORE);
 
         assertThrows(IllegalArgumentException.class, () -> repo.add(null));
         assertThrows(IllegalArgumentException.class, () -> repo.addIfAbsent(null));
+        assertThrows(IllegalArgumentException.class, () -> blankIdRepo.add(validSpecies));
+        assertThrows(IllegalArgumentException.class, () -> blankIdRepo.addIfAbsent(validSpecies));
+        assertThrows(IllegalArgumentException.class, () -> nullIdRepo.add(validSpecies));
     }
 }
