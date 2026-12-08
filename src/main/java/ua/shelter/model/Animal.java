@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * Mutable entity representing an animal in the shelter.
  */
-public class Animal extends BaseEntity {
+public class Animal extends BaseEntity implements Comparable<Animal> {
 
     private final String chipNumber;
     private final String nickname;
@@ -58,6 +58,12 @@ public class Animal extends BaseEntity {
             throw new IllegalArgumentException("Health status must not be null, got: null");
         }
         this.health = health;
+    }
+
+    @Override
+    public int compareTo(Animal other) {
+        Objects.requireNonNull(other, "Cannot compare Animal with null");
+        return this.chipNumber.compareTo(other.chipNumber);
     }
 
     @Override

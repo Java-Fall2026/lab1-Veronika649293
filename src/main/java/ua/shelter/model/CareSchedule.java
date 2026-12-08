@@ -4,12 +4,18 @@ import ua.common.BaseEntity;
 import ua.shelter.util.ShelterUtils;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.Objects;
 
 /**
  * Mutable entity representing a care schedule for an animal.
  */
-public class CareSchedule extends BaseEntity {
+public class CareSchedule extends BaseEntity implements Comparable<CareSchedule> {
+
+    private static final Comparator<CareSchedule> NATURAL_ORDER = Comparator
+            .comparing((CareSchedule s) -> s.animal)
+            .thenComparing(s -> s.keeper.employeeBadge())
+            .thenComparing(CareSchedule::getStartDate);
 
     private final Animal animal;
     private final Keeper keeper;
@@ -34,6 +40,10 @@ public class CareSchedule extends BaseEntity {
         this.startDate = startDate;
         setEndDate(endDate);
         setFeedingsPerDay(feedingsPerDay);
+    }
+
+    public String getScheduleKey() {
+        return animal.getChipNumber() + ":" + keeper.employeeBadge() + ":" + startDate;
     }
 
     public Animal getAnimal() {
@@ -66,6 +76,12 @@ public class CareSchedule extends BaseEntity {
     public final void setFeedingsPerDay(int feedingsPerDay) {
         ShelterUtils.validateFeedingsPerDay(feedingsPerDay);
         this.feedingsPerDay = feedingsPerDay;
+    }
+
+    @Override
+    public int compareTo(CareSchedule other) {
+        Objects.requireNonNull(other, "Cannot compare CareSchedule with null");
+        return NATURAL_ORDER.compare(this, other);
     }
 
     @Override
