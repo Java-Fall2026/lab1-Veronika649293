@@ -33,10 +33,17 @@ public class Main {
         System.out.println("=== 1. Наповнення репозиторію видів із CSV-файла (з дублікатом у файлі) ===");
         ShelterDataLoader loader = new ShelterDataLoader();
         List<Species> loadedSpecies = loader.loadSpecies(Path.of("data/species.csv"));
+        int rejectedCount = 0;
         for (Species species : loadedSpecies) {
-            speciesRepo.addIfAbsent(species);
+            if (!speciesRepo.addIfAbsent(species)) {
+                rejectedCount++;
+                System.out.println("  Відхилено дублікат із CSV: код=" + species.speciesCode()
+                        + ", назва='" + species.commonName() + "'");
+            }
         }
-        System.out.println("Унікальних видів у репозиторії: " + speciesRepo.size());
+        System.out.println("Прочитано валідних рядків із CSV: " + loadedSpecies.size()
+                + ", відхилено дублікатів: " + rejectedCount
+                + ", унікальних видів у репозиторії: " + speciesRepo.size());
 
         System.out.println("\n=== 2. Робота з репозиторіями Keeper (record) та Animal (mutable class) ===");
         Keeper keeper1 = new Keeper("EMP-01", "Olena Kovalenko", LocalDate.of(2022, 5, 10));
