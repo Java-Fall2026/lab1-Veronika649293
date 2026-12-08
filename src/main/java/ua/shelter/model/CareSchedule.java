@@ -1,71 +1,69 @@
 package ua.shelter.model;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import ua.common.BaseEntity;
+import ua.shelter.validation.ValidSchedulePeriod;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.Objects;
 
 /**
- * Mutable domain entity representing a care schedule assigning a keeper to an animal.
+ * Mutable entity representing a care schedule for an animal.
  */
-public class CareSchedule extends BaseEntity {
+@ValidSchedulePeriod
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class CareSchedule extends BaseEntity implements Comparable<CareSchedule> {
 
-    private static final Logger log = LoggerFactory.getLogger(CareSchedule.class);
-    private static final int MIN_FEEDINGS = 1;
-    private static final int MAX_FEEDINGS = 6;
+    private static final Comparator<CareSchedule> NATURAL_ORDER = Comparator
+            .comparing((CareSchedule s) -> s.animal)
+            .thenComparing(s -> s.keeper.employeeBadge())
+            .thenComparing(CareSchedule::getStartDate);
 
+    @NotNull(message = "Тварина в розкладі не може бути null")
     private final Animal animal;
+
+    @NotNull(message = "Наглядач у розкладі не може бути null")
     private final Keeper keeper;
+
+    @NotNull(message = "Дата початку розкладу не може бути null")
     private final LocalDate startDate;
+
     private LocalDate endDate;
+
+    @Positive(message = "Кількість годувань на день повинна бути додатною")
+    @Min(value = 1, message = "Мінімальна кількість годувань на день — 1")
+    @Max(value = 12, message = "Максимальна кількість годувань на день — 12")
     private int feedingsPerDay;
 
-    public CareSchedule(Animal animal, Keeper keeper, LocalDate startDate, LocalDate endDate, int feedingsPerDay) {
-        if (animal == null) {
-            throw new IllegalArgumentException("Animal must not be null, got: null");
-        }
-        if (keeper == null) {
-            throw new IllegalArgumentException("Keeper must not be null, got: null");
-        }
-        validateDates(animal, startDate, endDate);
-        if (startDate.isBefore(keeper.hireDate())) {
-            throw new IllegalArgumentException(
-                    "Schedule start date must not be before keeper hire date (" + keeper.hireDate() + "), got: " + startDate
-            );
-        }
-        validateFeedings(feedingsPerDay);
-
+    @JsonCreator
+    public CareSchedule(
+            @JsonProperty("animal") Animal animal,
+            @JsonProperty("keeper") Keeper keeper,
+            @JsonProperty("startDate") LocalDate startDate,
+            @JsonProperty("endDate") LocalDate endDate,
+            @JsonProperty("feedingsPerDay") int feedingsPerDay) {
+        super();
         this.animal = animal;
         this.keeper = keeper;
         this.startDate = startDate;
         this.endDate = endDate;
         this.feedingsPerDay = feedingsPerDay;
-
-        log.info("Created CareSchedule: animal={}, keeper={}, startDate={}",
-                animal.getChipId(), keeper.employeeBadge(), startDate);
     }
 
-    private static void validateDates(Animal animal, LocalDate startDate, LocalDate endDate) {
-        if (startDate == null || startDate.isBefore(animal.getBirthDate())) {
-            throw new IllegalArgumentException(
-                    "Start date must not be before animal birth date (" + animal.getBirthDate() + "), got: " + startDate
-            );
-        }
-        if (endDate != null && endDate.isBefore(startDate)) {
-            throw new IllegalArgumentException(
-                    "End date must not be before start date (" + startDate + "), got: " + endDate
-            );
-        }
-    }
-
-    private static void validateFeedings(int feedingsPerDay) {
-        if (feedingsPerDay < MIN_FEEDINGS || feedingsPerDay > MAX_FEEDINGS) {
-            throw new IllegalArgumentException(
-                    "Feedings per day must be between " + MIN_FEEDINGS + " and " + MAX_FEEDINGS + ", got: " + feedingsPerDay
-            );
-        }
+    @JsonIgnore
+    public String getScheduleKey() {
+        String chip = animal != null ? animal.getChipNumber() : "UNKNOWN";
+        String badge = keeper != null ? keeper.employeeBadge() : "UNKNOWN";
+        return chip + ":" + badge + ":" + startDate;
     }
 
     public Animal getAnimal() {
@@ -84,39 +82,38 @@ public class CareSchedule extends BaseEntity {
         return endDate;
     }
 
-    public void setEndDate(LocalDate endDate) {
-        try {
-            validateDates(this.animal, this.startDate, endDate);
-            this.endDate = endDate;
-            log.info("Updated endDate for animal {} schedule to {}", animal.getChipId(), endDate);
-        } catch (IllegalArgumentException e) {
-            log.error("Failed to update endDate for animal {}: {}", animal.getChipId(), e.getMessage());
-            throw e;
-        }
+    public final void setEndDate(LocalDate endDate) {
+        this.endDate = endDate;
     }
 
     public int getFeedingsPerDay() {
         return feedingsPerDay;
     }
 
-    public void setFeedingsPerDay(int feedingsPerDay) {
-        try {
-            validateFeedings(feedingsPerDay);
-            this.feedingsPerDay = feedingsPerDay;
-            log.info("Updated feedingsPerDay for animal {} schedule to {}", animal.getChipId(), feedingsPerDay);
-        } catch (IllegalArgumentException e) {
-            log.error("Failed to update feedingsPerDay for animal {}: {}", animal.getChipId(), e.getMessage());
-            throw e;
-        }
+    public final void setFeedingsPerDay(int feedingsPerDay) {
+        this.feedingsPerDay = feedingsPerDay;
+    }
+
+    @Override
+    @JsonIgnore
+    public LocalDateTime getCreatedAt() {
+        return super.getCreatedAt();
+    }
+
+    @Override
+    public int compareTo(CareSchedule other) {
+        Objects.requireNonNull(other, "Cannot compare CareSchedule with null");
+        return NATURAL_ORDER.compare(this, other);
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof CareSchedule that)) return false;
-        return Objects.equals(animal, that.animal)
-                && Objects.equals(keeper, that.keeper)
-                && Objects.equals(startDate, that.startDate);
+        if (o == null || getClass() != o.getClass()) return false;
+        CareSchedule schedule = (CareSchedule) o;
+        return Objects.equals(animal, schedule.animal) &&
+                Objects.equals(keeper, schedule.keeper) &&
+                Objects.equals(startDate, schedule.startDate);
     }
 
     @Override
@@ -127,8 +124,8 @@ public class CareSchedule extends BaseEntity {
     @Override
     public String toString() {
         return "CareSchedule{" +
-                "animal=" + animal.getChipId() +
-                ", keeper=" + keeper.employeeBadge() +
+                "animal=" + (animal != null ? animal.getChipNumber() : "null") +
+                ", keeper=" + (keeper != null ? keeper.employeeBadge() : "null") +
                 ", startDate=" + startDate +
                 ", endDate=" + endDate +
                 ", feedingsPerDay=" + feedingsPerDay +

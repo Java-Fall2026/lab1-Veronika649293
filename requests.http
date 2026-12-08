@@ -1,0 +1,151 @@
+@baseUrl = http://localhost:8080
+
+### 1. GET all animals (200 OK)
+GET {{baseUrl}}/api/animals
+
+### 2. GET animals with filtering, sorting, and pagination (200 OK)
+GET {{baseUrl}}/api/animals?nickname=Б&bornFrom=2020-01-01&sort=nickname&order=DESC&limit=5&offset=0
+
+### 3. GET animal stats aggregation (200 OK)
+GET {{baseUrl}}/api/animals/stats
+
+### 4. GET single animal by chipNumber (200 OK)
+GET {{baseUrl}}/api/animals/CHIP-1001
+
+### 5. GET missing animal (404 Not Found)
+GET {{baseUrl}}/api/animals/CHIP-UNKNOWN
+
+### 6. POST create valid animal with Cyrillic text (201 Created + Location)
+POST {{baseUrl}}/api/animals
+Content-Type: application/json
+
+{
+  "chipNumber": "CHIP-7777",
+  "nickname": "Сірко",
+  "species": {
+    "speciesCode": "CAN-01",
+    "commonName": "Собака домашній",
+    "diet": "CARNIVORE"
+  },
+  "birthDate": "2022-04-15",
+  "health": "HEALTHY"
+}
+
+### 7. POST duplicate animal (409 Conflict)
+POST {{baseUrl}}/api/animals
+Content-Type: application/json
+
+{
+  "chipNumber": "CHIP-7777",
+  "nickname": "Сірко Дубль",
+  "species": {
+    "speciesCode": "CAN-01",
+    "commonName": "Собака домашній",
+    "diet": "CARNIVORE"
+  },
+  "birthDate": "2022-04-15",
+  "health": "HEALTHY"
+}
+
+### 8. POST invalid animal - validation errors (400 Bad Request)
+POST {{baseUrl}}/api/animals
+Content-Type: application/json
+
+{
+  "chipNumber": "bad",
+  "nickname": "А",
+  "species": null,
+  "birthDate": "2099-01-01",
+  "health": null
+}
+
+### 9. POST malformed JSON (400 Bad Request)
+POST {{baseUrl}}/api/animals
+Content-Type: application/json
+
+{ "chipNumber": "CHIP-8888", "nickname": "Broken"
+
+### 10. POST wrong Content-Type (415 Unsupported Media Type)
+POST {{baseUrl}}/api/animals
+Content-Type: text/plain
+
+CHIP-8888, Бровко
+
+### 11. PUT update existing animal (200 OK)
+PUT {{baseUrl}}/api/animals/CHIP-7777
+Content-Type: application/json
+
+{
+  "chipNumber": "CHIP-7777",
+  "nickname": "Сірко Оновлений",
+  "species": {
+    "speciesCode": "CAN-01",
+    "commonName": "Собака домашній",
+    "diet": "CARNIVORE"
+  },
+  "birthDate": "2022-04-15",
+  "health": "UNDER_OBSERVATION"
+}
+
+### 12. PUT mismatched identity in path vs body (400 Bad Request)
+PUT {{baseUrl}}/api/animals/CHIP-7777
+Content-Type: application/json
+
+{
+  "chipNumber": "CHIP-9999",
+  "nickname": "Сірко",
+  "species": {
+    "speciesCode": "CAN-01",
+    "commonName": "Собака домашній",
+    "diet": "CARNIVORE"
+  },
+  "birthDate": "2022-04-15",
+  "health": "HEALTHY"
+}
+
+### 13. DELETE existing animal (204 No Content)
+DELETE {{baseUrl}}/api/animals/CHIP-7777
+
+### 14. Unsupported HTTP method on collection (405 Method Not Allowed)
+DELETE {{baseUrl}}/api/animals
+
+### 15. Unknown endpoint (404 Not Found)
+GET {{baseUrl}}/api/unknown
+
+### 16. GET all care schedules (200 OK)
+GET {{baseUrl}}/api/schedules
+
+### 17. GET care schedules filtered & sorted (200 OK)
+GET {{baseUrl}}/api/schedules?minFeedings=2&maxFeedings=4&sort=feedingsPerDay&order=ASC&limit=5
+
+### 18. GET care schedules stats (200 OK)
+GET {{baseUrl}}/api/schedules/stats
+
+### 19. GET invalid sort parameter (400 Bad Request)
+GET {{baseUrl}}/api/schedules?sort=unknownField&order=SIDEWAYS
+
+### 20. POST schedule violating custom @ValidSchedulePeriod annotation (400 Bad Request)
+POST {{baseUrl}}/api/schedules
+Content-Type: application/json
+
+{
+  "animal": {
+    "chipNumber": "CHIP-1001",
+    "nickname": "Рекс",
+    "species": {
+      "speciesCode": "CAN-01",
+      "commonName": "Собака домашній",
+      "diet": "CARNIVORE"
+    },
+    "birthDate": "2021-05-10",
+    "health": "HEALTHY"
+  },
+  "keeper": {
+    "employeeBadge": "EMP-01",
+    "fullName": "Олена Коваленко",
+    "hireDate": "2020-03-01"
+  },
+  "startDate": "2025-05-10",
+  "endDate": "2025-05-01",
+  "feedingsPerDay": 2
+}

@@ -1,56 +1,65 @@
 package ua.shelter.model;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import ua.common.BaseEntity;
-import ua.shelter.util.ShelterUtils;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
- * Mutable domain entity representing an animal in the shelter.
+ * Mutable entity representing an animal in the shelter.
  */
-public class Animal extends BaseEntity {
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class Animal extends BaseEntity implements Comparable<Animal> {
 
-    private static final Logger log = LoggerFactory.getLogger(Animal.class);
-    private static final LocalDate MIN_DATE = LocalDate.of(2000, 1, 1);
+    @NotBlank(message = "Номер чипа не може бути порожнім")
+    @Pattern(regexp = "^[A-Z0-9-]{4,20}$", message = "Номер чипа повинен містити від 4 до 20 великих латинських літер, цифр або дефісів")
+    private final String chipNumber;
 
-    private final String chipId;
-    private final String name;
+    @NotBlank(message = "Кличка тварини не може бути порожньою")
+    @Size(min = 2, max = 50, message = "Кличка тварини повинна містити від 2 до 50 символів")
+    private final String nickname;
+
+    @NotNull(message = "Вид тварини не може бути null")
     private final Species species;
+
+    @NotNull(message = "Дата народження не може бути null")
+    @Past(message = "Дата народження тварини повинна бути в минулому")
     private final LocalDate birthDate;
+
+    @NotNull(message = "Стан здоров'я не може бути null")
     private HealthStatus health;
 
-    public Animal(String chipId, String name, Species species, LocalDate birthDate, HealthStatus health) {
-        this.chipId = ShelterUtils.checkAndNormalizeCode(chipId, "Chip ID");
-        this.name = ShelterUtils.checkAndNormalizeName(name, "Animal name");
-        if (species == null) {
-            throw new IllegalArgumentException("Species must not be null, got: null");
-        }
-        LocalDate today = LocalDate.now();
-        if (birthDate == null || birthDate.isBefore(MIN_DATE) || birthDate.isAfter(today)) {
-            throw new IllegalArgumentException(
-                    "Birth date must be between " + MIN_DATE + " and " + today + ", got: " + birthDate
-            );
-        }
-        if (health == null) {
-            throw new IllegalArgumentException("Health status must not be null, got: null");
-        }
-
+    @JsonCreator
+    public Animal(
+            @JsonProperty("chipNumber") String chipNumber,
+            @JsonProperty("nickname") String nickname,
+            @JsonProperty("species") Species species,
+            @JsonProperty("birthDate") LocalDate birthDate,
+            @JsonProperty("health") HealthStatus health) {
+        super();
+        this.chipNumber = chipNumber != null ? chipNumber.trim().toUpperCase() : null;
+        this.nickname = nickname != null ? nickname.trim() : null;
         this.species = species;
         this.birthDate = birthDate;
         this.health = health;
-
-        log.info("Created Animal: chipId={}, name='{}', health={}", this.chipId, this.name, this.health);
     }
 
-    public String getChipId() {
-        return chipId;
+    public String getChipNumber() {
+        return chipNumber;
     }
 
-    public String getName() {
-        return name;
+    public String getNickname() {
+        return nickname;
     }
 
     public Species getSpecies() {
@@ -65,38 +74,41 @@ public class Animal extends BaseEntity {
         return health;
     }
 
-    public void setHealth(HealthStatus health) {
-        try {
-            if (health == null) {
-                throw new IllegalArgumentException("Health status must not be null, got: null");
-            }
-            HealthStatus oldHealth = this.health;
-            this.health = health;
-            log.info("Updated health for animal {}: {} -> {}", chipId, oldHealth, health);
-        } catch (IllegalArgumentException e) {
-            log.error("Failed to update health for animal {}: {}", chipId, e.getMessage());
-            throw e;
-        }
+    public final void setHealth(HealthStatus health) {
+        this.health = health;
+    }
+
+    @Override
+    @JsonIgnore
+    public LocalDateTime getCreatedAt() {
+        return super.getCreatedAt();
+    }
+
+    @Override
+    public int compareTo(Animal other) {
+        Objects.requireNonNull(other, "Cannot compare Animal with null");
+        return this.chipNumber.compareTo(other.chipNumber);
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof Animal animal)) return false;
-        return Objects.equals(chipId, animal.chipId);
+        if (o == null || getClass() != o.getClass()) return false;
+        Animal animal = (Animal) o;
+        return Objects.equals(chipNumber, animal.chipNumber);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(chipId);
+        return Objects.hash(chipNumber);
     }
 
     @Override
     public String toString() {
         return "Animal{" +
-                "chipId='" + chipId + '\'' +
-                ", name='" + name + '\'' +
-                ", species=" + species.speciesCode() +
+                "chipNumber='" + chipNumber + '\'' +
+                ", nickname='" + nickname + '\'' +
+                ", species=" + (species != null ? species.speciesCode() : "null") +
                 ", birthDate=" + birthDate +
                 ", health=" + health +
                 '}';

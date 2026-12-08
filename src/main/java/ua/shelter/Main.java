@@ -2,73 +2,67 @@ package ua.shelter;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.shelter.io.ShelterDataLoader;
+import ua.shelter.io.AppConfig;
+import ua.shelter.io.DataLoader;
+import ua.shelter.io.FileStorage;
+import ua.shelter.io.LoadResult;
 import ua.shelter.model.Animal;
 import ua.shelter.model.CareSchedule;
-import ua.shelter.model.HealthStatus;
-import ua.shelter.model.Keeper;
-import ua.shelter.model.Species;
-import ua.shelter.util.ShelterUtils;
+import ua.shelter.repository.AnimalRepository;
+import ua.shelter.repository.CareScheduleRepository;
+import ua.shelter.web.ApiServer;
 
 import java.nio.file.Path;
-import java.time.LocalDate;
-import java.util.List;
 
 /**
- * Demonstration entry point for Laboratory Work #3:
- * file loading, custom and standard exception handling, and SLF4J logging.
+ * Application entry point loading initial shelter data from files and starting the embedded REST API server.
  */
 public class Main {
 
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
-    public static void main(String[] args) {
-        log.info("Starting Animal Shelter application (Lab 3)");
-        ShelterDataLoader loader = new ShelterDataLoader();
+    public static void main(String[] args) throws Exception {
+        AppConfig config = AppConfig.fromClasspath("app.properties");
+        int configuredPort = config.getRequiredInt("server.port");
+        Path animalsPath = config.getRequiredPath("data.animals.file");
+        Path schedulesPath = config.getRequiredPath("data.schedules.file");
+        Path animalsExportPath = config.getRequiredPath("data.animals.exported");
+        Path schedulesExportPath = config.getRequiredPath("data.schedules.exported");
 
-        System.out.println("=== 1. Читання CSV-файлів з коректними та пошкодженими рядками ===");
-        List<Species> speciesList = loader.loadSpecies(Path.of("data/species.csv"));
-        List<Keeper> keepersList = loader.loadKeepers(Path.of("data/keepers.csv"));
+        AnimalRepository animalRepo = new AnimalRepository();
+        CareScheduleRepository scheduleRepo = new CareScheduleRepository();
 
-        System.out.println("Успішно завантажено видів тварин: " + speciesList.size());
-        speciesList.forEach(s -> System.out.println("  - " + s));
+        FileStorage<Animal> animalStorage = new FileStorage<>(Animal.class);
+        FileStorage<CareSchedule> scheduleStorage = new FileStorage<>(CareSchedule.class);
 
-        System.out.println("Успішно завантажено наглядачів: " + keepersList.size());
-        keepersList.forEach(k -> System.out.println("  - " + k));
+        DataLoader<Animal> animalLoader = new DataLoader<>(animalStorage, DataLoader.createDefaultValidator());
+        DataLoader<CareSchedule> scheduleLoader = new DataLoader<>(scheduleStorage, DataLoader.createDefaultValidator());
 
-        System.out.println("\n=== 2. Спроба прочитати відсутній файл ===");
-        List<Species> missingResult = loader.loadSpecies(Path.of("data/non_existent_file.csv"));
-        System.out.println("Програма продовжила роботу після відсутнього файлу. Отримано записів: " + missingResult.size());
+        LoadResult animalResult = animalLoader.loadInto(animalsPath, animalRepo);
+        LoadResult scheduleResult = scheduleLoader.loadInto(schedulesPath, scheduleRepo);
 
-        System.out.println("\n=== 3. Створення об'єктів та обробка помилки в сеттері ===");
-        if (!speciesList.isEmpty() && !keepersList.isEmpty()) {
-            Animal animal = new Animal(
-                    "CHIP-9001",
-                    "Barsik",
-                    speciesList.get(0),
-                    LocalDate.now().minusYears(2),
-                    HealthStatus.HEALTHY
-            );
+        System.out.printf("Тварини (JSON) -> прочитано: %d, додано: %d, відкинуто: %d%n",
+                animalResult.totalRead(), animalResult.addedCount(), animalResult.rejectedCount());
+        System.out.printf("Розклади догляду (YAML) -> прочитано: %d, додано: %d, відкинуто: %d%n",
+                scheduleResult.totalRead(), scheduleResult.addedCount(), scheduleResult.rejectedCount());
 
-            CareSchedule schedule = new CareSchedule(
-                    animal,
-                    keepersList.get(0),
-                    LocalDate.now().minusDays(10),
-                    null,
-                    3
-            );
+        ApiServer apiServer = new ApiServer(configuredPort, animalRepo, scheduleRepo);
 
-            System.out.println("Створено тварину: " + animal);
-            System.out.println("Тривалість догляду (днів): " + ShelterUtils.careDays(schedule));
-
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {
-                System.out.println("Спроба передати null у сеттер здоров'я тварини...");
-                animal.setHealth(null);
-            } catch (IllegalArgumentException e) {
-                System.out.println("Перехоплено помилку домену: " + e.getMessage());
+                log.info("Shutting down REST API server and persisting repositories...");
+                apiServer.stop();
+                animalStorage.save(animalsExportPath, animalRepo.findAll());
+                scheduleStorage.save(schedulesExportPath, scheduleRepo.findAll());
+                log.info("Repositories saved to '{}' and '{}'", animalsExportPath, schedulesExportPath);
+            } catch (Exception e) {
+                log.error("Failed during graceful shutdown", e);
             }
-        }
+        }, "shelter-shutdown-hook"));
 
-        log.info("Animal Shelter application finished successfully");
+        apiServer.start();
+        System.out.printf("REST API сервер запущено: http://localhost:%d%n", apiServer.port());
+        System.out.println("Натисніть Ctrl+C для зупинки сервера та збереження даних.");
+        Thread.currentThread().join();
     }
 }
