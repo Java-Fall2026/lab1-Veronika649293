@@ -1,0 +1,176 @@
+- animal:
+    chipNumber: "CHIP-1001"
+    nickname: "Barsik"
+    species:
+      speciesCode: "FEL-01"
+      commonName: "Domestic Cat"
+      diet: "CARNIVORE"
+    birthDate: "2021-05-14"
+    health: "HEALTHY"
+  keeper:
+    employeeBadge: "EMP-01"
+    fullName: "Olena Kovalenko"
+    hireDate: "2020-03-01"
+  startDate: "2025-01-10"
+  endDate: "2025-06-30"
+  feedingsPerDay: 2
+- animal:
+    chipNumber: "CHIP-1007"
+    nickname: "Bella"
+    species:
+      speciesCode: "CAN-01"
+      commonName: "Domestic Dog"
+      diet: "CARNIVORE"
+    birthDate: "2023-06-25"
+    health: "HEALTHY"
+  keeper:
+    employeeBadge: "EMP-03"
+    fullName: "Iryna Boyko"
+    hireDate: "2022-01-10"
+  startDate: "2025-04-01"
+  endDate: null
+  feedingsPerDay: 3
+- animal:
+    chipNumber: "CHIP-1011"
+    nickname: "Oscar"
+    species:
+      speciesCode: "PRO-01"
+      commonName: "Common Raccoon"
+      diet: "OMNIVORE"
+    birthDate: "2022-12-03"
+    health: "HEALTHY"
+  keeper:
+    employeeBadge: "EMP-02"
+    fullName: "Taras Melnyk"
+    hireDate: "2021-06-15"
+  startDate: "2025-04-05"
+  endDate: null
+  feedingsPerDay: 2
+- animal:
+    chipNumber: "CHIP-1002"
+    nickname: "Murka"
+    species:
+      speciesCode: "FEL-01"
+      commonName: "Domestic Cat"
+      diet: "CARNIVORE"
+    birthDate: "2022-03-20"
+    health: "HEALTHY"
+  keeper:
+    employeeBadge: "EMP-01"
+    fullName: "Olena Kovalenko"
+    hireDate: "2020-03-01"
+  startDate: "2025-02-01"
+  endDate: null
+  feedingsPerDay: 3
+- animal:
+    chipNumber: "CHIP-1010"
+    nickname: "Luna"
+    species:
+      speciesCode: "FEL-01"
+      commonName: "Domestic Cat"
+      diet: "CARNIVORE"
+    birthDate: "2021-09-09"
+    health: "UNDER_TREATMENT"
+  keeper:
+    employeeBadge: "EMP-01"
+    fullName: "Olena Kovalenko"
+    hireDate: "2020-03-01"
+  startDate: "2025-03-12"
+  endDate: "2025-07-15"
+  feedingsPerDay: 4
+- animal:
+    chipNumber: "CHIP-1005"
+    nickname: "Rex"
+    species:
+      speciesCode: "CAN-01"
+      commonName: "Domestic Dog"
+      diet: "CARNIVORE"
+    birthDate: "2020-08-19"
+    health: "HEALTHY"
+  keeper:
+    employeeBadge: "EMP-02"
+    fullName: "Taras Melnyk"
+    hireDate: "2021-06-15"
+  startDate: "2025-06-15"
+  endDate: "2025-10-15"
+  feedingsPerDay: 2
+- animal:
+    chipNumber: "CHIP-1013"
+    nickname: "Simba"
+    species:
+      speciesCode: "FEL-01"
+      commonName: "Domestic Cat"
+      diet: "CARNIVORE"
+    birthDate: "2020-10-05"
+    health: "HEALTHY"
+  keeper:
+    employeeBadge: "EMP-01"
+    fullName: "Olena Kovalenko"
+    hireDate: "2020-03-01"
+  startDate: "2025-05-01"
+  endDate: "2025-11-01"
+  feedingsPerDay: 2
+- animal:
+    chipNumber: "CHIP-1001"
+    nickname: "Barsik"
+    species:
+      speciesCode: "FEL-01"
+      commonName: "Domestic Cat"
+      diet: "CARNIVORE"
+    birthDate: "2021-05-14"
+    health: "HEALTHY"
+  keeper:
+    employeeBadge: "EMP-02"
+    fullName: "Taras Melnyk"
+    hireDate: "2021-06-15"
+  startDate: "2025-07-01"
+  endDate: "2025-12-31"
+  feedingsPerDay: 2
+- animal:
+    chipNumber: "CHIP-1002"
+    nickname: "Murka"
+    species:
+      speciesCode: "FEL-01"
+      commonName: "Domestic Cat"
+      diet: "CARNIVORE"
+    birthDate: "2022-03-20"
+    health: "HEALTHY"
+  keeper:
+    employeeBadge: "EMP-03"
+    fullName: "Iryna Boyko"
+    hireDate: "2022-01-10"
+  startDate: "2025-06-01"
+  endDate: null
+  feedingsPerDay: 3
+- animal:
+    chipNumber: "CHIP-1003"
+    nickname: "Snowball"
+    species:
+      speciesCode: "LEP-01"
+      commonName: "European Rabbit"
+      diet: "HERBIVORE"
+    birthDate: "2023-01-10"
+    health: "HEALTHY"
+  keeper:
+    employeeBadge: "EMP-02"
+    fullName: "Taras Melnyk"
+    hireDate: "2021-06-15"
+  startDate: "2025-02-15"
+  endDate: "2025-08-01"
+  feedingsPerDay: 4
+- animal:
+    chipNumber: "CHIP-1005"
+    nickname: "Rex"
+    species:
+      speciesCode: "CAN-01"
+      commonName: "Domestic Dog"
+      diet: "CARNIVORE"
+    birthDate: "2020-08-19"
+    health: "HEALTHY"
+  keeper:
+    employeeBadge: "EMP-01"
+    fullName: "Olena Kovalenko"
+    hireDate: "2020-03-01"
+  startDate: "2025-01-20"
+  endDate: "2025-12-31"
+  feedingsPerDay: 2

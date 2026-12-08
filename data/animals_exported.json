@@ -1,54 +1,4 @@
 [ {
-  "chipNumber" : "CHIP-1001",
-  "nickname" : "Barsik",
-  "species" : {
-    "speciesCode" : "FEL-01",
-    "commonName" : "Domestic Cat",
-    "diet" : "CARNIVORE"
-  },
-  "birthDate" : "2021-05-14",
-  "health" : "HEALTHY"
-}, {
-  "chipNumber" : "CHIP-1003",
-  "nickname" : "Snowball",
-  "species" : {
-    "speciesCode" : "LEP-01",
-    "commonName" : "European Rabbit",
-    "diet" : "HERBIVORE"
-  },
-  "birthDate" : "2023-01-10",
-  "health" : "HEALTHY"
-}, {
-  "chipNumber" : "CHIP-1004",
-  "nickname" : "Bandit",
-  "species" : {
-    "speciesCode" : "PRO-01",
-    "commonName" : "Common Raccoon",
-    "diet" : "OMNIVORE"
-  },
-  "birthDate" : "2021-11-30",
-  "health" : "QUARANTINE"
-}, {
-  "chipNumber" : "CHIP-1005",
-  "nickname" : "Rex",
-  "species" : {
-    "speciesCode" : "CAN-01",
-    "commonName" : "Domestic Dog",
-    "diet" : "CARNIVORE"
-  },
-  "birthDate" : "2020-08-19",
-  "health" : "HEALTHY"
-}, {
-  "chipNumber" : "CHIP-1007",
-  "nickname" : "Bella",
-  "species" : {
-    "speciesCode" : "CAN-01",
-    "commonName" : "Domestic Dog",
-    "diet" : "CARNIVORE"
-  },
-  "birthDate" : "2023-06-25",
-  "health" : "HEALTHY"
-}, {
   "chipNumber" : "CHIP-1008",
   "nickname" : "Charlie",
   "species" : {
@@ -69,14 +19,14 @@
   "birthDate" : "2021-09-09",
   "health" : "UNDER_TREATMENT"
 }, {
-  "chipNumber" : "CHIP-1011",
-  "nickname" : "Oscar",
+  "chipNumber" : "CHIP-1001",
+  "nickname" : "Barsik",
   "species" : {
-    "speciesCode" : "PRO-01",
-    "commonName" : "Common Raccoon",
-    "diet" : "OMNIVORE"
+    "speciesCode" : "FEL-01",
+    "commonName" : "Domestic Cat",
+    "diet" : "CARNIVORE"
   },
-  "birthDate" : "2022-12-03",
+  "birthDate" : "2021-05-14",
   "health" : "HEALTHY"
 }, {
   "chipNumber" : "CHIP-1012",
@@ -89,6 +39,36 @@
   "birthDate" : "2023-05-18",
   "health" : "QUARANTINE"
 }, {
+  "chipNumber" : "CHIP-1011",
+  "nickname" : "Oscar",
+  "species" : {
+    "speciesCode" : "PRO-01",
+    "commonName" : "Common Raccoon",
+    "diet" : "OMNIVORE"
+  },
+  "birthDate" : "2022-12-03",
+  "health" : "HEALTHY"
+}, {
+  "chipNumber" : "CHIP-1003",
+  "nickname" : "Snowball",
+  "species" : {
+    "speciesCode" : "LEP-01",
+    "commonName" : "European Rabbit",
+    "diet" : "HERBIVORE"
+  },
+  "birthDate" : "2023-01-10",
+  "health" : "HEALTHY"
+}, {
+  "chipNumber" : "CHIP-1002",
+  "nickname" : "Murka",
+  "species" : {
+    "speciesCode" : "FEL-01",
+    "commonName" : "Domestic Cat",
+    "diet" : "CARNIVORE"
+  },
+  "birthDate" : "2022-03-20",
+  "health" : "HEALTHY"
+}, {
   "chipNumber" : "CHIP-1013",
   "nickname" : "Simba",
   "species" : {
@@ -99,13 +79,33 @@
   "birthDate" : "2020-10-05",
   "health" : "HEALTHY"
 }, {
-  "chipNumber" : "CHIP-2050",
-  "nickname" : "Zefir",
+  "chipNumber" : "CHIP-1005",
+  "nickname" : "Rex",
   "species" : {
-    "speciesCode" : "FEL-02",
-    "commonName" : "Scottish Fold",
+    "speciesCode" : "CAN-01",
+    "commonName" : "Domestic Dog",
     "diet" : "CARNIVORE"
   },
-  "birthDate" : "2024-03-15",
+  "birthDate" : "2020-08-19",
+  "health" : "HEALTHY"
+}, {
+  "chipNumber" : "CHIP-1004",
+  "nickname" : "Bandit",
+  "species" : {
+    "speciesCode" : "PRO-01",
+    "commonName" : "Common Raccoon",
+    "diet" : "OMNIVORE"
+  },
+  "birthDate" : "2021-11-30",
+  "health" : "QUARANTINE"
+}, {
+  "chipNumber" : "CHIP-1007",
+  "nickname" : "Bella",
+  "species" : {
+    "speciesCode" : "CAN-01",
+    "commonName" : "Domestic Dog",
+    "diet" : "CARNIVORE"
+  },
+  "birthDate" : "2023-06-25",
   "health" : "HEALTHY"
 } ]

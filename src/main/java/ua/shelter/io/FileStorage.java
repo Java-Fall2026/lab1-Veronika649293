@@ -2,10 +2,6 @@ package ua.shelter.io;
 
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,11 +22,8 @@ public class FileStorage<T> {
 
     public FileStorage(Class<T> type) {
         this.type = Objects.requireNonNull(type, "Entity class type must not be null");
-        this.jsonMapper = configureMapper(new ObjectMapper());
-        YAMLFactory yamlFactory = YAMLFactory.builder()
-                .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
-                .build();
-        this.yamlMapper = configureMapper(new ObjectMapper(yamlFactory));
+        this.jsonMapper = JacksonConfig.createJsonMapper();
+        this.yamlMapper = JacksonConfig.createYamlMapper();
     }
 
     public List<T> load(Path file) throws IOException {
@@ -58,11 +51,5 @@ public class FileStorage<T> {
             case JSON -> jsonMapper;
             case YAML -> yamlMapper;
         };
-    }
-
-    private static ObjectMapper configureMapper(ObjectMapper mapper) {
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        return mapper;
     }
 }

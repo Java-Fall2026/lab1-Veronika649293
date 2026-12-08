@@ -6,15 +6,15 @@ import ua.shelter.exception.DuplicateIdentityException;
 
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /**
- * Generic in-memory repository storing entities of type {@code T} keyed by their unique identity.
+ * Thread-safe generic in-memory repository storing entities of type {@code T} keyed by their unique identity.
  *
  * @param <T> stored entity type
  */
@@ -24,7 +24,7 @@ public class GenericRepository<T> {
 
     private final String name;
     private final IdentityExtractor<T> extractor;
-    private final Map<String, T> storage = new LinkedHashMap<>();
+    private final Map<String, T> storage = new ConcurrentHashMap<>();
 
     public GenericRepository(String name, IdentityExtractor<T> extractor) {
         if (name == null || name.isBlank()) {
@@ -38,26 +38,41 @@ public class GenericRepository<T> {
         return name;
     }
 
+    public String identityOf(T item) {
+        return validateAndExtractId(item);
+    }
+
     public void add(T item) {
         String id = validateAndExtractId(item);
-        if (storage.containsKey(id)) {
+        T existing = storage.putIfAbsent(id, item);
+        if (existing != null) {
             DuplicateIdentityException ex = new DuplicateIdentityException(name, id);
             log.warn("Rejected duplicate entity: {}", ex.getMessage());
             throw ex;
         }
-        storage.put(id, item);
         log.info("[{}] Added entity with identity '{}'", name, id);
     }
 
     public boolean addIfAbsent(T item) {
         String id = validateAndExtractId(item);
-        if (storage.containsKey(id)) {
+        T existing = storage.putIfAbsent(id, item);
+        if (existing != null) {
             log.warn("[{}] Skipped duplicate entity with identity '{}'", name, id);
             return false;
         }
-        storage.put(id, item);
         log.info("[{}] Added entity with identity '{}'", name, id);
         return true;
+    }
+
+    public boolean replace(T item) {
+        String id = validateAndExtractId(item);
+        T updated = storage.computeIfPresent(id, (key, oldVal) -> item);
+        if (updated != null) {
+            log.info("[{}] Replaced entity with identity '{}'", name, id);
+            return true;
+        }
+        log.warn("[{}] Entity with identity '{}' not found for replacement", name, id);
+        return false;
     }
 
     public void addAll(Collection<T> items) {
@@ -116,16 +131,20 @@ public class GenericRepository<T> {
 
     public List<T> findAllSortedByIdentity(SortOrder order) {
         Objects.requireNonNull(order, "SortOrder must not be null");
-        Comparator<Map.Entry<String, T>> keyComparator = order == SortOrder.ASC
-                ? Map.Entry.comparingByKey()
-                : Map.Entry.<String, T>comparingByKey().reversed();
-
-        List<T> sorted = storage.entrySet().stream()
-                .sorted(keyComparator)
-                .map(Map.Entry::getValue)
-                .toList();
+        var keys = new java.util.ArrayList<>(storage.keySet());
+        java.util.Collections.sort(keys);
+        if (order == SortOrder.DESC) {
+            java.util.Collections.reverse(keys);
+        }
+        var sorted = new java.util.ArrayList<T>(keys.size());
+        for (String key : keys) {
+            T val = storage.get(key);
+            if (val != null) {
+                sorted.add(val);
+            }
+        }
         log.info("[{}] Sorted {} entities by identity ({})", name, sorted.size(), order);
-        return sorted;
+        return java.util.List.copyOf(sorted);
     }
 
     public int size() {
