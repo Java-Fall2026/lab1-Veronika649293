@@ -1,11 +1,9 @@
-# Звіт про використання інструментів AI
+## Лабораторна робота №6 (Файли, серіалізація та валідація)
 
-## 1. Запит до AI
-"як організувати checked-виключення InvalidDataException з двома конструкторами, зчитування CSV через BufferedReader з пропуском битих рядків, multi-catch та логування через SLF4J і Logback у Java 21"
+### Використання ШІ та промпт
+Для налаштування Jackson (JSON + YAML + ISO-дати), Jakarta Validation, створення перехресної анотації `@ValidSchedulePeriod` та побудови `DataLoader` із відбраковкою невалідних записів використовувався чат-асистент на базі LLM. Дослівний промпт:
+> *"Implement Lab 6 for my Java 21 Animal Shelter project: add Jackson 2.18.2 (databind, yaml, jsr310) and Hibernate Validator 8.0.1 + Expressly 5.0.0 to build.gradle, create generic FileStorage<T> with DataFormat enum and ISO-8601 dates, add Jakarta Validation annotations + custom cross-field @ValidSchedulePeriod, create DataLoader returning LoadResult with SLF4J logging, AppConfig for app.properties, data files in data/, 10 JUnit 5 @TempDir tests, and updated Main."*
 
-## 2. Що AI запропонував неправильно або не за вимогами завдання:
-- AI спочатку зробив `InvalidDataException` підкласом `RuntimeException` (unchecked) і запропонував читати CSV одразу через `Files.readAllLines(Path)` без окремого методу для `Reader`, що ускладнювало написання незалежних від файлів юніт-тестів.
-- У конфігурації `build.gradle` AI не додав залежність `junit-platform-launcher` та не налаштував розділення рівнів логування (`WARN` для пропущених рядків CSV та `ERROR` для відсутнього файлу).
-
-## 3. Що було перевірено та виправлено самостійно:
-- Переробила `InvalidDataException` на checked-виключення (успадковане від `Exception`), додала перевантажений метод `loadSpecies(Reader)` / `loadKeepers(Reader)` для тестування через `StringReader` та налаштувала окремі рівні логування `INFO`, `WARN` і `ERROR` у `ShelterDataLoader` та моделях.
+### Помилки та недоліки ШІ, які довелося виправляти самостійно
+1. **Серіалізація службових гетерів (`createdAt`, `scheduleKey`):** у першому варіанті Jackson намагався серіалізувати успадковане поле `createdAt` з `BaseEntity` та обчислюваний метод `getScheduleKey()`, через що при повторному зчитуванні об'єкти мали нові мітки часу або невідомі властивості. Додано `@JsonIgnore` на `getCreatedAt()` і `getScheduleKey()` та `@JsonIgnoreProperties(ignoreUnknown = true)`.
+2. **Збереження списку кореневих об'єктів у `FileStorage.load`:** спочатку ШІ передав `mapper.readValue(file, List.class)`, через що повертався `List<LinkedHashMap>` замість `List<T>`. Замінено на типізований `mapper.getTypeFactory().constructCollectionType(List.class, type)`.
