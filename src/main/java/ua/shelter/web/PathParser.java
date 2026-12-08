@@ -1,6 +1,7 @@
 package ua.shelter.web;
 
 import jakarta.servlet.http.HttpServletRequest;
+import ua.shelter.web.error.BadRequestException;
 import ua.shelter.web.error.NotFoundException;
 
 import java.net.URLDecoder;
@@ -37,11 +38,21 @@ public final class PathParser {
             throw new NotFoundException("Ресурс за шляхом '" + rawUri + "' не знайдено");
         }
 
-        String decodedSegment = URLDecoder.decode(trimmed, StandardCharsets.UTF_8);
+        String decodedSegment = decodePathSegment(trimmed);
         if ("stats".equals(decodedSegment)) {
             return new ParsedRoute(RouteKind.STATS, null);
         }
 
         return new ParsedRoute(RouteKind.ITEM, decodedSegment);
+    }
+
+    private static String decodePathSegment(String rawSegment) {
+        try {
+            // In URI path segments '+' is a literal character, unlike application/x-www-form-urlencoded.
+            String preservedPlus = rawSegment.replace("+", "%2B");
+            return URLDecoder.decode(preservedPlus, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("Некоректне percent-кодування сегмента шляху: '" + rawSegment + "'", ex);
+        }
     }
 }

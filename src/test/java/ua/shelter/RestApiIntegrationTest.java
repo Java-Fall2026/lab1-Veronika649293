@@ -366,6 +366,19 @@ class RestApiIntegrationTest {
     }
 
     @Test
+    @DisplayName("PathParser should preserve literal plus sign (+) in URI path segment instead of converting to space")
+    void shouldPreserveLiteralPlusInPathIdentity() throws Exception {
+        HttpResponse<String> resp = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/api/animals/CHIP+01")).GET().build(),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
+        );
+        assertEquals(404, resp.statusCode());
+        ApiError error = mapper.readValue(resp.body(), ApiError.class);
+        assertTrue(error.message().contains("CHIP+01"), "Expected literal + in message, got: " + error.message());
+        assertFalse(error.message().contains("CHIP 01"));
+    }
+
+    @Test
     @DisplayName("Concurrent POST requests with same identity should yield exactly one 201 and rest 409")
     void shouldHandleConcurrentDuplicatePostsSafely() throws Exception {
         int threads = 8;
