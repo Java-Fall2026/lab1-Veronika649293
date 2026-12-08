@@ -12,6 +12,7 @@ import ua.shelter.io.AppConfig;
 import ua.shelter.io.DataLoader;
 import ua.shelter.io.FileStorage;
 import ua.shelter.io.LoadResult;
+import ua.shelter.io.RejectedRecord;
 import ua.shelter.model.Animal;
 import ua.shelter.model.CareSchedule;
 import ua.shelter.model.Diet;
@@ -121,7 +122,7 @@ class SerializationAndValidationTest {
     }
 
     @Test
-    @DisplayName("Custom @ValidSchedulePeriod annotation should pass valid schedules and reject endDate before startDate")
+    @DisplayName("Custom @ValidSchedulePeriod annotation should bind violation to endDate field")
     void shouldValidateCustomCrossFieldAnnotation() {
         Animal animal = new Animal("CHIP-01", "Barsik", cat, LocalDate.of(2022, 1, 1), HealthStatus.HEALTHY);
 
@@ -129,17 +130,21 @@ class SerializationAndValidationTest {
         CareSchedule invalid = new CareSchedule(animal, keeper, LocalDate.of(2025, 5, 10), LocalDate.of(2025, 5, 1), 2);
 
         assertTrue(validator.validate(valid).isEmpty());
-        assertFalse(validator.validate(invalid).isEmpty());
+
+        Set<ConstraintViolation<CareSchedule>> violations = validator.validate(invalid);
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("endDate")),
+                "Expected violation bound to 'endDate', got: " + violations);
     }
 
     @Test
-    @DisplayName("DataLoader should load only valid entities and record all rejected invalid items")
+    @DisplayName("DataLoader should load only valid entities and record structured RejectedRecord entries")
     void shouldRejectInvalidItemsAndLoadValidOnes(@TempDir Path tempDir) throws IOException {
         Path file = tempDir.resolve("mixed.json");
         Files.writeString(file, """
                 [
                   { "chipNumber": "CHIP-01", "nickname": "Barsik", "species": { "speciesCode": "FEL-01", "commonName": "Cat", "diet": "CARNIVORE" }, "birthDate": "2022-01-01", "health": "HEALTHY" },
-                  { "chipNumber": "", "nickname": "X", "species": { "speciesCode": "FEL-01", "commonName": "Cat", "diet": "CARNIVORE" }, "birthDate": "2022-01-01", "health": "HEALTHY" }
+                  { "chipNumber": "CHIP-02", "nickname": "X", "species": { "speciesCode": "FEL-01", "commonName": "Cat", "diet": "CARNIVORE" }, "birthDate": "2022-01-01", "health": "HEALTHY" }
                 ]
                 """);
 
@@ -151,6 +156,10 @@ class SerializationAndValidationTest {
         assertEquals(1, result.addedCount());
         assertEquals(1, result.rejectedCount());
         assertEquals(1, repo.size());
+
+        RejectedRecord rejected = result.rejectedRecords().getFirst();
+        assertEquals(2, rejected.recordNumber());
+        assertEquals("nickname", rejected.field());
     }
 
     @Test
@@ -171,7 +180,11 @@ class SerializationAndValidationTest {
         assertEquals(2, result.totalRead());
         assertEquals(1, result.addedCount());
         assertEquals(1, result.rejectedCount());
-        assertTrue(result.rejectedRecords().getFirst().contains("CHIP-01"));
+
+        RejectedRecord rejected = result.rejectedRecords().getFirst();
+        assertEquals(2, rejected.recordNumber());
+        assertEquals("identity", rejected.field());
+        assertTrue(rejected.message().contains("CHIP-01"));
     }
 
     @Test
@@ -189,6 +202,7 @@ class SerializationAndValidationTest {
 
         assertEquals(0, brokenResult.addedCount());
         assertEquals(1, brokenResult.rejectedCount());
+        assertEquals(0, brokenResult.rejectedRecords().getFirst().recordNumber());
         assertEquals(0, missingResult.addedCount());
         assertEquals(1, missingResult.rejectedCount());
     }

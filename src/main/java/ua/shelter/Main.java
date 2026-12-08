@@ -17,6 +17,8 @@ import ua.shelter.repository.CareScheduleRepository;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * Demonstration entry point for Laboratory Work #6:
@@ -72,10 +74,14 @@ public class Main {
         animalRepo.add(newAnimal);
         animalRepo.removeByIdentity("CHIP-1002");
 
+        List<Animal> animalsBeforeSave = animalRepo.findAll().stream()
+                .sorted(Comparator.comparing(Animal::getChipNumber))
+                .toList();
+
         FileStorage<Animal> animalStorage = new FileStorage<>(Animal.class);
         try {
-            animalStorage.save(exportedAnimalsPath, animalRepo.findAll());
-            System.out.println("Збережено " + animalRepo.size() + " тварин у новий файл.");
+            animalStorage.save(exportedAnimalsPath, animalsBeforeSave);
+            System.out.println("Збережено " + animalsBeforeSave.size() + " тварин у новий файл.");
         } catch (IOException e) {
             log.error("Failed to save updated animals list: {}", e.getMessage());
         }
@@ -84,8 +90,15 @@ public class Main {
         AnimalRepository reloadedRepo = new AnimalRepository();
         LoadResult reloadResult = animalLoader.loadInto(exportedAnimalsPath, reloadedRepo);
         printLoadSummary("Повторно завантажений файл", reloadResult);
+
+        List<Animal> animalsAfterLoad = reloadedRepo.findAll().stream()
+                .sorted(Comparator.comparing(Animal::getChipNumber))
+                .toList();
+
         System.out.println("Кількість записів збігається з оригінальним репозиторієм: " +
-                (animalRepo.size() == reloadedRepo.size() && animalRepo.findAll().equals(reloadedRepo.findAll())));
+                (animalsBeforeSave.size() == animalsAfterLoad.size()));
+        System.out.println("Вміст списків до збереження й після завантаження збігається: " +
+                animalsBeforeSave.equals(animalsAfterLoad));
 
         log.info("Animal Shelter application (Lab 6) finished");
     }
