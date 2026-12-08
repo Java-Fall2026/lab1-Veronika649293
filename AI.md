@@ -1,11 +1,12 @@
-# Звіт про використання інструментів AI
+## Лабораторна робота №4 (Generics, колекції та власний репозиторій)
 
-## 1. Запит до AI
-"як організувати checked-виключення InvalidDataException з двома конструкторами, зчитування CSV через BufferedReader з пропуском битих рядків, multi-catch та логування через SLF4J і Logback у Java 21"
+### Використання ШІ та промпт
+Для проєктування структури репозиторію `GenericRepository<T>`, функціонального інтерфейсу `IdentityExtractor<T>`, юніт-тестів і бенчмарку використовувався чат-асистент на базі LLM. Дослівний промпт, яким було сформульовано завдання:
+> *"Implement Lab 4 for my Java Animal Shelter domain: create functional interface IdentityExtractor<T>, unchecked DuplicateIdentityException, GenericRepository<T> backed by Map<String, T> with SLF4J logging (INFO/WARN/ERROR), JUnit 5 tests, Main demonstration with CSV loading, and SearchBenchmark comparing Map vs List search on 100,000 items."*
 
-## 2. Що AI запропонував неправильно або не за вимогами завдання:
-- AI спочатку зробив `InvalidDataException` підкласом `RuntimeException` (unchecked) і запропонував читати CSV одразу через `Files.readAllLines(Path)` без окремого методу для `Reader`, що ускладнювало написання незалежних від файлів юніт-тестів.
-- У конфігурації `build.gradle` AI не додав залежність `junit-platform-launcher` та не налаштував розділення рівнів логування (`WARN` для пропущених рядків CSV та `ERROR` для відсутнього файлу).
+### Помилки та недоліки ШІ, які довелося виправляти самостійно
+1. **Невідповідність сигнатури конструктора та винятку вимогам:** у першій версії ШІ згенерував конструктор `GenericRepository(Class<T> type, IdentityExtractor<T> extractor)` замість `(String name, IdentityExtractor<T> extractor)` і передавав `Class<?>` у `DuplicateIdentityException`. Переписано конструктор під рядкову назву репозиторію `name` з перевіркою на `null`/`isBlank()` та оновлено повідомлення винятку.
+2. **Неіснуючі методи та константи доменних класів:** ШІ звернувся до неіснуючого методу `Animal::microchipId` (замість `Animal::getChipNumber`) і використав константу `HealthStatus.RECOVERING`, якої немає в enum з ЛР1–ЛР2 — виправлено на реальні методи та константу `HealthStatus.QUARANTINE`.
+3. **Некоректні заміри в `SearchBenchmark` і дублювання логів:** спершу бенчмарк міряв одиночні виклики без вимкнення SLF4J-логування (через що вивід у консоль спотворював час `Map`), а також імпортував `ch.qos.logback.classic.Logger`, який у `build.gradle` підключений лише як `runtimeOnly`. Виправлено через окрему конфігурацію `logback-benchmark.xml` із рівнем `OFF` та батч-вимірювання по 1 000 пошуків; також прибрано дублювання повідомлень про відхилені дублікати між `GenericRepository` та `Main`.
 
-## 3. Що було перевірено та виправлено самостійно:
-- Переробила `InvalidDataException` на checked-виключення (успадковане від `Exception`), додала перевантажений метод `loadSpecies(Reader)` / `loadKeepers(Reader)` для тестування через `StringReader` та налаштувала окремі рівні логування `INFO`, `WARN` і `ERROR` у `ShelterDataLoader` та моделях.
+4. **Конфігурація Logback для бенчмарку та вивід відхилених дублікатів із CSV:** після початкової генерації рівень `OFF` було помилково встановлено в основному `logback.xml`, через що приглушилися логи всього застосунку `Main`. Повернуто стандартний рівень `INFO` у `logback.xml`, створено окремий `logback-benchmark.xml` із рівнем `OFF` для `SearchBenchmark`, перезапущено заміри та додано у `Main` явний підрахунок і вивід відхилених дублікатів при читанні `species.csv`.
